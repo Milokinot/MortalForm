@@ -1,0 +1,21 @@
+{
+	"key.category.mortal-form.customize": "Mortal Form",
+	"key.mortal-form.customize": "Customization",
+	"screen.mortal-form.customize": "Mortal Form - Customization",
+	"screen.mortal-form.gender": "Gender: %s",
+	"screen.mortal-form.breast": "Chest layer: %s",
+	"screen.mortal-form.breast_female_only": "Chest layer: female only",
+	"screen.mortal-form.uv": "Chest texture source: %s",
+	"screen.mortal-form.physics": "Chest physics: %s",
+	"screen.mortal-form.clothes": "Layers: %s",
+	"screen.mortal-form.clothes_none": "Layers: none",
+	"screen.mortal-form.arms_male": "4-pixel arms - male clothes only",
+	"screen.mortal-form.arms_female": "3-pixel arms - female clothes only",
+	"screen.mortal-form.shape.size": "Bust size: %s",
+	"screen.mortal-form.shape.separation": "Separation: %s",
+	"screen.mortal-form.shape.height": "Height: %s",
+	"screen.mortal-form.shape.depth": "Depth: %s",
+	"screen.mortal-form.shape.cleavage": "Cleavage: %s",
+	"gender.mortal-form.male": "Male (4-pixel arms)",
+	"gender.mortal-form.female": "Female (3-pixel arms)"
+}

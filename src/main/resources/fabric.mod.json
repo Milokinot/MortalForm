@@ -1,0 +1,40 @@
+{
+	"schemaVersion": 1,
+	"id": "mortal-form",
+	"version": "${version}",
+	"name": "Mortal Form",
+	"description": "Mortal Form (MF) and the Milo Audio System (MAS): layered body customization driven by the player's own skin, plus context-aware music selection.",
+	"authors": [
+		"Milo"
+	],
+	"contact": {},
+	"license": "All-Rights-Reserved",
+	"icon": "assets/mortal-form/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"morltal.being.MortalForm"
+		],
+		"client": [
+			"morltal.being.client.MortalFormClient"
+		]
+	},
+	"mixins": [
+		"mortal-form.mixins.json",
+		{
+			"config": "mortal-form.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~1.21.10",
+		"java": ">=21",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"mca": "*",
+		"female_gender_mod": "*",
+		"skinlayers3d": "*"
+	}
+}

@@ -1,0 +1,144 @@
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+	id 'maven-publish'
+}
+
+repositories {
+	// Add repositories to retrieve artifacts from in here.
+	// You should only use this when depending on other mods because
+	// Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
+	// See https://docs.gradle.org/current/userguide/declaring_repositories.html
+	// for more information about repositories.
+	mavenCentral()
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	// Dev-client memory. The Loom default (2 GB heap, default code cache) plus Metaspace
+	// plus the JIT's native arenas overruns the commit limit on an 8 GB machine and the
+	// JVM dies with "malloc failed ... Chunk::new" before it renders a frame. This is a
+	// dev-run setting only; it has no effect on the built mod.
+	// Override with: .\gradlew.bat runClient -Pmfmegabytes=2048
+	def clientHeap = "${findProperty("mfmegabytes") ?: 1536}M"
+
+	runs {
+		client {
+			// Boot straight into the dev world. The title screen needs a mouse click the test
+			// harness cannot deliver reliably, and a screenshot of the world is the only useful
+			// check for a render feature.
+			programArgs "--quickPlaySingleplayer", "New World"
+			// TieredStopAtLevel=1 keeps the C2 compiler out of the picture. C2's native
+			// arenas are what dies with "malloc failed ... Chunk::new" when commit is tight;
+			// C1 alone is slower but does not need them.
+			vmArgs "-Xms512M", "-Xmx${clientHeap}", "-XX:ReservedCodeCacheSize=128M",
+					"-XX:TieredStopAtLevel=1"
+		}
+	}
+
+	mods {
+		"mortal-form" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+// The test source set must see client classes: the MAS core (mas/*) lives in
+// src/client but is pure Java with no Minecraft imports, so it is directly testable
+// on a plain JVM. This is the only reason client output is on the test classpath.
+sourceSets {
+	test {
+		compileClasspath += sourceSets.client.output
+		runtimeClasspath += sourceSets.client.output
+	}
+}
+
+dependencies {
+	// To change the versions see the gradle.properties file
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+	// Fabric API. This is technically optional, but you probably want it anyway.
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Unit tests for the pure-Java core: layer model and MAS selection/playback.
+	testImplementation platform("org.junit:junit-bom:5.11.4")
+	testImplementation "org.junit.jupiter:junit-jupiter"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+tasks.named("test") {
+	useJUnitPlatform()
+	testLogging {
+		events "passed", "skipped", "failed"
+	}
+}
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+}
+
+// Seeds the live layer pack on a clean run directory. An existing pack is never overwritten:
+// the copy only happens when the destination is missing, so editing run/config/... sticks.
+def liveLayers = file("run/config/mortal-form/Layers")
+tasks.register("syncLayers", Copy) {
+	onlyIf { !liveLayers.exists() }
+	from "Layers"
+	into liveLayers
+}
+
+tasks.matching { it.name == "runClient" }.configureEach {
+	dependsOn "syncLayers"
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 21
+}
+
+java {
+	// Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
+	// if it is present.
+	// If you remove this line, sources will not be generated.
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
+jar {
+	def projectName = project.name
+	inputs.property "projectName", projectName
+
+	from("LICENSE") {
+		rename { "${it}_$projectName"}
+	}
+}
+
+// The sources jar is distributed alongside the mod jar, so the license travels with it.
+tasks.matching { it.name == "sourcesJar" }.configureEach {
+	from("LICENSE")
+}
+
+// configure the maven publication
+publishing {
+	publications {
+		create("mavenJava", MavenPublication) {
+			from components.java
+		}
+	}
+
+	// See https://docs.gradle.org/current/userguide/publishing_maven.html for information on how to set up publishing.
+	repositories {
+		// Add repositories to publish to here.
+		// Notice: This block does NOT have the same function as the block in the top level.
+		// The repositories here will be used for publishing your artifact, not for
+		// retrieving dependencies.
+	}
+}

@@ -1,0 +1,81 @@
+MORTALFORM - LAYER PACK
+=======================
+
+Each PNG here is one layer: 64x64, the same grid as a player skin. The folder tree is the
+data. There is no manifest to edit, no list to keep in sync.
+
+
+THE FOUR ROLES
+--------------
+
+    {gender}        {0} = male, {2} = female. Never drawn. Filters which body sees the rest.
+    [category]      [0] = the body itself. Any other number is clothing, drawn on top.
+    (sub-layer)     one texture slot. May contain more sub-layers.
+    name.png        a variant. Several PNGs in one folder are alternatives.
+
+Example:
+
+    {0} Macho
+      [0] Genetic
+        (2) Sombreamento
+          sombreamento_1.png
+
+
+NUMBERS
+-------
+
+The bracketed number is the DRAW ORDER. Lower draws first.
+
+It must be a power of two: 0, 2, 4, 8, 16, 32, 64, 128, 256, 512 ... 4194304.
+0 is allowed and means "lowest", not "off". Leave gaps so you can insert a layer later
+without renaming its neighbours. 3 is rejected by name, with the file that caused it.
+
+
+WHAT DRAWS ON TOP
+-----------------
+
+A parent folder always draws before its own children, and a bigger number draws later.
+[0] (the body) always draws before any clothing, whatever the sub-layer numbers are.
+
+
+VARIANTS
+--------
+
+    (2) Camiseta
+      camiseta_1.png
+      camiseta_2.png
+
+Both files are ALTERNATIVES for the same slot; only one is drawn per player. Keep the
+underscore: camiseta_1 stays camiseta_1.
+
+
+SIZE
+----
+
+Every PNG must be exactly 64x64. Anything else is reported and skipped, never scaled.
+A 128x master has to be reduced to 64x yourself - the loader will not do it quietly.
+
+
+UNISEX
+------
+
+There is no shared folder. Copy the layer under {0} Macho AND under {2} Femea.
+
+
+NAMES
+-----
+
+Folder names may carry accents, spaces and brackets; they are cleaned up when read.
+File names should stay simple: lowercase letters, digits, underscore, dash.
+
+
+CHECK YOUR WORK
+---------------
+
+Problems are printed to the log one line each, with the file attached, and the scan
+keeps going - one bad folder does not cost you the rest of the pack:
+
+    Number 3 is not a power of two, in: {0} Macho/[3] Chapeus/(2) Bone/x.png
+
+Empty folders are fine. After launching, search the log for "layer pack loaded":
+a pack with N PNGs should report N layers and zero problems.

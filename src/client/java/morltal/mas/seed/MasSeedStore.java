@@ -1,0 +1,207 @@
+package morltal.mas.seed;
+
+import morltal.being.MortalForm;
+import morltal.mas.TrackDescriptor;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.TreeSet;
+
+/**
+ * Reads {@code config/mortal-form/mas-seeds.json} and writes the companion guide
+ * {@code mas-seeds.txt} next to it.
+ *
+ * <p>The config is created with stock locations the first time MAS loads with tracks and
+ * it is missing. It is re-read on every resource reload (and so is the track registry), so
+ * F3+T in game picks up edits without a restart.
+ *
+ * <p>Loading never throws. A missing or broken config allows every track and says so in
+ * the log, because losing all music because of one typo in a JSON file is a worse bug
+ * than the typo.
+ */
+public final class MasSeedStore {
+
+    public static final String FILE_NAME = "mas-seeds.json";
+    public static final String GUIDE_NAME = "mas-seeds.txt";
+
+    private final Path directory;
+    private MusicPermissions permissions = MusicPermissions.allowAll();
+
+    public MasSeedStore() {
+        this(FabricLoader.getInstance().getConfigDir().resolve("mortal-form"));
+    }
+
+    public MasSeedStore(Path directory) {
+        this.directory = directory;
+    }
+
+    public Path file() {
+        return directory.resolve(FILE_NAME);
+    }
+
+    public Path guideFile() {
+        return directory.resolve(GUIDE_NAME);
+    }
+
+    /** The permissions from the last {@link #load(List)} call. Never null. */
+    public MusicPermissions permissions() {
+        return permissions;
+    }
+
+    /**
+     * Loads the config for the given registry.
+     *
+     * @param tracks the currently registered tracks; their sorted codes are the fallback
+     *               bit order and the source of the titles shown in the guide
+     * @return the permissions that are now active
+     */
+    public MusicPermissions load(List<TrackDescriptor> tracks) {
+        List<String> codes = registryCodes(tracks);
+        Map<String, String> titles = new TreeMap<>();
+        if (tracks != null) {
+            for (TrackDescriptor track : tracks) {
+                if (track != null && track.code() != null) {
+                    titles.put(track.code().format(), track.title());
+                }
+            }
+        }
+
+        Path file = file();
+        boolean loaded = false;
+        try {
+            if (!Files.exists(file)) {
+                List<LocationRule> defaults = LocationRule.defaults(codes.size());
+                write(file, SeedConfigJson.toJson(codes, defaults));
+                MortalForm.LOGGER.info("MAS seed config created: {} ({} track(s), {} location(s))",
+                        file, codes.size(), defaults.size());
+            }
+            String text = Files.readString(file, StandardCharsets.UTF_8);
+            SeedConfigJson.Result result = SeedConfigJson.parse(text, codes);
+            for (String problem : result.problems()) {
+                MortalForm.LOGGER.warn("MAS seed config: {}", problem);
+            }
+            for (String warning : result.warnings()) {
+                MortalForm.LOGGER.warn("MAS seed config: {}", warning);
+            }
+            permissions = result.permissions();
+            loaded = true;
+        } catch (IOException | RuntimeException e) {
+            permissions = MusicPermissions.allowAll();
+            MortalForm.LOGGER.warn("Could not load MAS seed config {}: {} - every track allowed",
+                    file, e.toString());
+        }
+
+        if (loaded) {
+            for (String code : codes) {
+                if (!permissions.trackOrder().contains(code)) {
+                    MortalForm.LOGGER.info(
+                            "MAS seed config does not list {} - it is allowed in every location until added to \"tracks\"",
+                            code);
+                }
+            }
+            MortalForm.LOGGER.info("MAS seeds: {} location(s), bit order {}",
+                    permissions.rules().size(), permissions.trackOrder());
+        }
+
+        writeGuide(codes, titles);
+        return permissions;
+    }
+
+    private static List<String> registryCodes(List<TrackDescriptor> tracks) {
+        TreeSet<String> sorted = new TreeSet<>();
+        if (tracks != null) {
+            for (TrackDescriptor track : tracks) {
+                if (track != null && track.code() != null) {
+                    sorted.add(track.code().format());
+                }
+            }
+        }
+        return new ArrayList<>(sorted);
+    }
+
+    private void writeGuide(List<String> registryCodes, Map<String, String> titles) {
+        StringBuilder out = new StringBuilder();
+        out.append("MAS permission seeds\n");
+        out.append("====================\n");
+        out.append("Generated by MAS from ").append(FILE_NAME).append(" on every resource reload.\n");
+        out.append("Edit ").append(FILE_NAME).append("; this file is only a map.\n\n");
+
+        out.append("Each location has a seed: a string of 0 and 1, one character per track.\n");
+        out.append("  1 = that track MAY play in this location\n");
+        out.append("  0 = that track may NOT play in this location\n\n");
+
+        List<String> order = permissions.trackOrder();
+        out.append("Tracks in bit order (leftmost character = bit 1):\n");
+        if (order.isEmpty()) {
+            out.append("  (no tracks in the config)\n");
+        } else {
+            int width = String.valueOf(order.size()).length();
+            for (int i = 0; i < order.size(); i++) {
+                String code = order.get(i);
+                String title = titles.get(code);
+                out.append(String.format("  %" + width + "d  %-13s  %s\n", i + 1, code,
+                        title == null ? "(not installed)" : title));
+            }
+        }
+        out.append("\n");
+
+        List<String> unlisted = new ArrayList<>();
+        for (String code : registryCodes) {
+            if (!order.contains(code)) {
+                unlisted.add(code);
+            }
+        }
+        if (!unlisted.isEmpty()) {
+            out.append("Installed but NOT in the config's \"tracks\" - allowed everywhere:\n");
+            for (String code : unlisted) {
+                out.append("      ").append(code).append("  ")
+                        .append(titles.getOrDefault(code, "")).append("\n");
+            }
+            out.append("\n");
+        }
+
+        out.append("Locations are checked top to bottom in ").append(FILE_NAME).append(".\n");
+        out.append("The FIRST location whose \"when\" matches applies; its seed is the whole answer\n");
+        out.append("for that moment. If no location matches, every track is allowed.\n\n");
+        for (LocationRule rule : permissions.rules()) {
+            out.append(String.format("  %-14s seed %-14s when %s\n",
+                    rule.name(), "\"" + rule.seed() + "\"", SeedConfigJson.describe(rule.when())));
+        }
+        out.append("\n");
+
+        out.append("Condition keys for \"when\" (all optional; omitted = no constraint):\n");
+        out.append("  inWorld     true/false              a world is loaded\n");
+        out.append("  screen      true/false              any screen is open (title, inventory, pause, chest)\n");
+        out.append("  worldTicks  n or {\"min\":n,\"max\":n}   ticks since the current world was entered\n");
+        out.append("  night       true/false              vanilla night (dayTime 13000..22999)\n");
+        out.append("  situation   [\"COMBAT\", ...]         COMBAT, MINING, SLEEPING, MENU, IDLE\n");
+        out.append("  weather     [\"rain\", ...]           clear, rain, thunder\n");
+        out.append("  biomes      [\"minecraft:plains\", \"#minecraft:is_forest\"]\n");
+        out.append("  dimension   [\"minecraft:overworld\"]\n");
+        out.append("  y, light, dayTime                   n or {\"min\":n,\"max\":n}\n");
+        out.append("  inWater     true/false              touching water\n\n");
+        out.append("A seed shorter than the track list leaves the missing tracks allowed.\n");
+        out.append("Press F3+T in game to reload this config without restarting.\n");
+
+        try {
+            write(guideFile(), out.toString());
+        } catch (IOException e) {
+            MortalForm.LOGGER.warn("Could not write MAS seed guide {}: {}", guideFile(), e.toString());
+        }
+    }
+
+    private static void write(Path target, String text) throws IOException {
+        Path parent = target.getParent();
+        if (parent != null) {
+            Files.createDirectories(parent);
+        }
+        Files.writeString(target, text, StandardCharsets.UTF_8);
+    }
+}

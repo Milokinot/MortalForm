@@ -1,0 +1,18 @@
+{
+	"code": "MAS-CAV-0001",
+	"title": "Deep Stone",
+	"author": "",
+	"lengthTicks": 3680,
+	"loop": false,
+	"fadeInTicks": 40,
+	"fadeOutTicks": 80,
+	"volume": 0.7,
+	"priority": 10,
+	"weight": 1.0,
+	"conditions": {
+		"dimension": ["minecraft:overworld"],
+		"y": { "max": 40 },
+		"light": { "max": 4 },
+		"situation": ["MINING", "IDLE"]
+	}
+}

@@ -132,9 +132,11 @@ class LocationWhenTest {
         LocationWhen tag = LocationWhen.builder().biomes("#minecraft:is_forest").build();
         assertFalse(tag.matches(world(forest)), "a tag with no resolver cannot match");
         assertFalse(tag.matches(world(forest), id -> false));
-        Predicate<String> isForest = id -> id.equals("minecraft:is_forest");
-        assertTrue(tag.matches(world(forest), isForest));
-        assertFalse(tag.matches(world(plains()), isForest));
+        // The resolver is built for the current biome (see ContextSampler): it receives the
+        // tag id only. The forest resolver knows is_forest; the plains one returns false.
+        Predicate<String> forestResolver = id -> id.equals("minecraft:is_forest");
+        assertTrue(tag.matches(world(forest), forestResolver));
+        assertFalse(tag.matches(world(plains()), id -> false));
     }
 
     @Test

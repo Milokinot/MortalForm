@@ -19,15 +19,22 @@ import java.util.Locale;
  *
  * <p>Every control writes to {@link CustomizationStore} as you move it, and the renderer reads
  * that store every frame, so there is no OK/Apply step: your model matches the panel the moment
- * you close it. The file is written once on close rather than on every slider tick — the value
+ * you close it. The file is written once on close rather than on every slider tick - the value
  * in memory is what renders, the file is only what survives the game.
  *
- * <p>The chest sliders are not cosmetic labels over a fixed mesh — each one moves a value that
+ * <p>The chest sliders are not cosmetic labels over a fixed mesh - each one moves a value that
  * {@code BreastGeometry} turns into box dimensions, so the model actually changes shape. The
  * ranges come from {@link BreastShape}, which is also what clamps a hand-edited config, so the
  * slider can never set a value the loader would refuse.
  */
 public final class CustomizationScreen extends Screen {
+
+    private static final int PANEL_COLOR = 0xB0101010;
+    private static final int PANEL_BORDER = 0xFF3A3A3A;
+    private static final int PANEL_INNER = 0xFF1A1A1A;
+    private static final int TEXT = 0xFFFFFFFF;
+    private static final int TEXT_MUTED = 0xFFB8B8B8;
+    private static final int TEXT_DIM = 0xFF7A7A7A;
 
     private final CustomizationStore store;
     private ButtonWidget genderButton;
@@ -151,6 +158,28 @@ public final class CustomizationScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        // Simple neutral overlay: black/grey, no colored blur tint.
+        context.fill(0, 0, this.width, this.height, 0x88000000);
+        drawPanel(context);
+    }
+
+    private void drawPanel(DrawContext context) {
+        int centerX = this.width / 2;
+        int panelTop = Math.max(30, this.height / 2 - 110) - 34;
+        int panelBottom = panelTop + 246;
+        int left = centerX - 124;
+        int right = centerX + 124;
+
+        context.fill(left, panelTop, right, panelBottom, PANEL_COLOR);
+        context.fill(left, panelTop, right, panelTop + 1, PANEL_BORDER);
+        context.fill(left, panelBottom - 1, right, panelBottom, PANEL_BORDER);
+        context.fill(left, panelTop, left + 1, panelBottom, PANEL_BORDER);
+        context.fill(right - 1, panelTop, right, panelBottom, PANEL_BORDER);
+        context.fill(left + 1, panelTop + 1, right - 1, panelTop + 22, PANEL_INNER);
+    }
+
+    @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
 
@@ -158,12 +187,12 @@ public final class CustomizationScreen extends Screen {
         int centerX = this.width / 2;
         int y = Math.max(30, this.height / 2 - 110);
 
-        context.drawCenteredTextWithShadow(this.textRenderer, this.title, centerX, y - 24, 0xFFFFFFFF);
+        context.drawCenteredTextWithShadow(this.textRenderer, this.title, centerX, y - 24, TEXT);
 
         Text arms = Text.translatable(current.gender() == Gender.FEMALE
                 ? "screen.mortal-form.arms_female"
                 : "screen.mortal-form.arms_male");
-        context.drawCenteredTextWithShadow(this.textRenderer, arms, centerX, y - 12, 0xFFA8B0B8);
+        context.drawCenteredTextWithShadow(this.textRenderer, arms, centerX, y - 12, TEXT_MUTED);
 
         MortalFormClient holder = MortalFormClient.get();
         if (holder != null) {
@@ -172,7 +201,7 @@ public final class CustomizationScreen extends Screen {
                     ? Text.translatable("screen.mortal-form.clothes_none")
                     : Text.translatable("screen.mortal-form.clothes", String.join(", ", garments));
             context.drawCenteredTextWithShadow(this.textRenderer, clothes, centerX, y + 196,
-                    0xFFD0D8E0);
+                    TEXT_DIM);
         }
     }
 
@@ -186,7 +215,7 @@ public final class CustomizationScreen extends Screen {
         // Closing is the natural moment to persist: the sliders may have changed the shape
         // hundreds of times while this screen was open, and only the final value matters.
         // Escape does not route through here, which is why the client tick flushes whenever no
-        // screen is open — that covers every way out of this screen, including a crash-free exit.
+        // screen is open - that covers every way out of this screen, including a crash-free exit.
         store.flush();
         super.close();
     }

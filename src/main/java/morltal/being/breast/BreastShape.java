@@ -7,12 +7,12 @@ package morltal.being.breast;
  * what people actually use:
  *
  * <ul>
- *   <li>{@code size} — bust size. {@code 0} is flat, {@code 1} is the largest the model allows.</li>
- *   <li>{@code separation} — {@code -1} spreads the breasts apart, {@code 1} brings them together.
+ *   <li>{@code size} - bust size. {@code 0} is flat, {@code 1} is the largest the model allows.</li>
+ *   <li>{@code separation} - {@code -1} spreads the breasts apart, {@code 1} brings them together.
  *       Zero is the neutral pose. Positive means closer, same as the slider reads.</li>
- *   <li>{@code height} — {@code -1} sits low on the chest, {@code 1} sits high.</li>
- *   <li>{@code depth} — how far the chest projects from the torso. {@code 0} is nearly flush.</li>
- *   <li>{@code cleavage} — outward tilt. {@code 0} is parallel boxes, {@code 1} is a strong V.</li>
+ *   <li>{@code height} - {@code -1} sits low on the chest, {@code 1} sits high.</li>
+ *   <li>{@code depth} - how far the chest projects from the torso. {@code 0} is nearly flush.</li>
+ *   <li>{@code cleavage} - outward tilt. {@code 0} is parallel boxes, {@code 1} is a strong V.</li>
  * </ul>
  *
  * <p>Every value is clamped in the canonical constructor rather than rejected. A hand-edited
@@ -33,7 +33,7 @@ public record BreastShape(double size, double separation, double height, double 
     public static final double MAX_CLEAVAGE = 1.0;
 
     /** A chest that reads as female at Minecraft's scale without being a caricature. */
-    public static final BreastShape DEFAULT = new BreastShape(0.45, 0.0, 0.0, 0.35, 0.25);
+    public static final BreastShape DEFAULT = new BreastShape(0.55, 0.10, 0.0, 0.42, 0.18);
 
     public BreastShape {
         size = clamp(size, MIN_SIZE, MAX_SIZE);

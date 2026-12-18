@@ -17,6 +17,8 @@ class BreastGeometryTest {
         assertEquals(pair.left().depth(), pair.right().depth(), 1e-6F);
         assertEquals(-pair.left().x(), pair.right().x(), 1e-6F);
         assertEquals(pair.left().y(), pair.right().y(), 1e-6F);
+        assertEquals(-pair.left().yawRadians(), pair.right().yawRadians(), 1e-6F);
+        assertEquals(pair.left().pitchRadians(), pair.right().pitchRadians(), 1e-6F);
     }
 
     @Test
@@ -57,13 +59,12 @@ class BreastGeometryTest {
     }
 
     @Test
-    void tiltIsOutwardAndGrowsWithCleavage() {
+    void cleavageTurnsTheBoxesOutward() {
         BreastGeometry.Pair flat = BreastGeometry.of(BreastShape.of(0.5, 0, 0, 0.5, 0));
         BreastGeometry.Pair deep = BreastGeometry.of(BreastShape.of(0.5, 0, 0, 0.5, 1));
 
-        assertTrue(Math.abs(deep.left().tiltRadians()) > Math.abs(flat.left().tiltRadians()));
-        // Left and right tilt in opposite directions, so their bottoms diverge.
-        assertEquals(-flat.left().tiltRadians(), flat.right().tiltRadians(), 1e-6F);
+        assertTrue(Math.abs(deep.left().yawRadians()) > Math.abs(flat.left().yawRadians()));
+        assertEquals(-flat.left().yawRadians(), flat.right().yawRadians(), 1e-6F);
     }
 
     @Test

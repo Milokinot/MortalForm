@@ -34,9 +34,9 @@ import java.util.Map;
 public final class BreastModel extends EntityModel<PlayerEntityRenderState> {
 
     /** Size the cuboids are built at; every rendered size is a scale of this. */
-    public static final float BASE_WIDTH = 3.0F;
-    public static final float BASE_HEIGHT = 2.0F;
-    public static final float BASE_DEPTH = 2.0F;
+    public static final float BASE_WIDTH = 4.0F;
+    public static final float BASE_HEIGHT = 3.0F;
+    public static final float BASE_DEPTH = 3.0F;
 
     /** UV origin of the shared patch. */
     private static final int UV_U = 0;
@@ -109,7 +109,9 @@ public final class BreastModel extends EntityModel<PlayerEntityRenderState> {
         part.xScale = box.width() / BASE_WIDTH;
         part.yScale = box.height() / BASE_HEIGHT;
         part.zScale = box.depth() / BASE_DEPTH;
-        part.roll = box.tiltRadians();
+        part.yaw = box.yawRadians();
+        part.pitch = box.pitchRadians();
+        part.roll = 0.0F;
         part.visible = true;
     }
 
